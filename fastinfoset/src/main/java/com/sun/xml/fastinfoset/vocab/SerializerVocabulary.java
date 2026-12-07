@@ -83,6 +83,7 @@ public class SerializerVocabulary extends Vocabulary {
         for (int i = 0; i < tables.length; i++) {
             tables[i].setReadOnlyMap(readOnlyVocabulary.tables[i], clear);
         }
+        _readOnlyVocabulary = readOnlyVocabulary;
     }
 
     public void setInitialVocabulary(SerializerVocabulary initialVocabulary, 

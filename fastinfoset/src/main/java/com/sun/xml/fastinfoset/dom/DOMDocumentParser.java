@@ -1,6 +1,7 @@
 /*
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS HEADER.
  *
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation. All rights reserved.
  * Copyright (c) 2004, 2023 Oracle and/or its affiliates. All rights reserved.
  *
  * Oracle licenses this file to You under the Apache License, Version 2.0
@@ -359,6 +360,9 @@ public class DOMDocumentParser extends Decoder {
                             (read() << 16) |
                             (read() << 8) |
                             read();
+                    if (_octetBufferLength < 0 || _octetBufferLength > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT) {
+                        throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingCharacterString"));
+                    }
                     _octetBufferLength += EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT;
                     appendOrCreateTextData(processUtf8CharacterString());
                     break;
@@ -392,6 +396,9 @@ public class DOMDocumentParser extends Decoder {
                             (read() << 16) |
                             (read() << 8) |
                             read();
+                    if (_octetBufferLength < 0 || _octetBufferLength > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT) {
+                        throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingCharacterString"));
+                    }
                     _octetBufferLength += EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT;
                     String v = decodeUtf16StringAsString();
                     if ((_b & EncodingConstants.CHARACTER_CHUNK_ADD_TO_TABLE_FLAG) > 0) {
@@ -828,6 +835,9 @@ public class DOMDocumentParser extends Decoder {
                             (read() << 16) |
                             (read() << 8) |
                             read();
+                    if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT) {
+                        throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingNonIdentifyingString"));
+                    }
                     _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
                     value = decodeUtf8StringAsString();
                     if (addToTable) {
@@ -871,6 +881,9 @@ public class DOMDocumentParser extends Decoder {
                             (read() << 16) |
                             (read() << 8) |
                             read();
+                    if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT) {
+                        throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingNonIdentifyingString"));
+                    }
                     _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
                     value = decodeUtf16StringAsString();
                     if (addToTable) {

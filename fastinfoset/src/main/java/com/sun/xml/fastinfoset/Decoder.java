@@ -1,6 +1,7 @@
 /*
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS HEADER.
  *
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation. All rights reserved.
  * Copyright (c) 2004, 2023 Oracle and/or its affiliates. All rights reserved.
  *
  * Oracle licenses this file to You under the Apache License, Version 2.0
@@ -756,6 +757,9 @@ public abstract class Decoder implements FastInfosetParser {
                         (read() << 16) |
                         (read() << 8) |
                         read();
+                if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT) {
+                    throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingNonIdentifyingString"));
+                }
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
                 decodeUtf8StringAsCharBuffer();
                 return NISTRING_STRING;
@@ -777,6 +781,9 @@ public abstract class Decoder implements FastInfosetParser {
                         (read() << 16) |
                         (read() << 8) |
                         read();
+                if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT) {
+                    throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingNonIdentifyingString"));
+                }
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
                 decodeUtf16StringAsCharBuffer();
                 return NISTRING_STRING;
@@ -839,6 +846,9 @@ public abstract class Decoder implements FastInfosetParser {
                         (read() << 16) |
                         (read() << 8) |
                         read();
+                if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT) {
+                    throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingOctets"));
+                }
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
                 break;
             default:
@@ -870,15 +880,18 @@ public abstract class Decoder implements FastInfosetParser {
                         (read() << 16) |
                         (read() << 8) |
                         read();
+                if (_octetBufferLength < 0 || _octetBufferLength > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT) {
+                    throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingOctets"));
+                }
                 _octetBufferLength += EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT;
                 break;
         }
-        
+
         ensureOctetBufferSize();
         _octetBufferStart = _octetBufferOffset;
         _octetBufferOffset += _octetBufferLength;
     }
-    
+
     /*
      * C.13
      */
@@ -905,6 +918,9 @@ public abstract class Decoder implements FastInfosetParser {
                         (read() << 16) |
                         (read() << 8) |
                         read();
+                if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT) {
+                    throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingIdentifyingString"));
+                }
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT;
                 final String s = (_stringInterning) ? decodeUtf8StringAsString().intern() : decodeUtf8StringAsString();
                 _identifier = table.add(s) - 1;
@@ -990,6 +1006,9 @@ public abstract class Decoder implements FastInfosetParser {
                         (read() << 16) |
                         (read() << 8) |
                         read();
+                if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT) {
+                    throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingIdentifyingString"));
+                }
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT;
                 final String s = (_stringInterning) ? decodeUtf8StringAsString().intern() : decodeUtf8StringAsString();
                 _prefixIndex = _v.prefix.add(s);
@@ -1115,6 +1134,9 @@ public abstract class Decoder implements FastInfosetParser {
                         (read() << 16) |
                         (read() << 8) |
                         read();
+                if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT) {
+                    throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingIdentifyingString"));
+                }
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT;
                 final String s = (_stringInterning) ? decodeUtf8StringAsString().intern() : decodeUtf8StringAsString();
                 _namespaceNameIndex = _v.namespaceName.add(s);
@@ -1216,6 +1238,9 @@ public abstract class Decoder implements FastInfosetParser {
                         (read() << 16) |
                         (read() << 8) |
                         read();
+                if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT) {
+                    throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingNonEmptyOctet"));
+                }
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT;
                 break;
             }
@@ -1384,13 +1409,44 @@ public abstract class Decoder implements FastInfosetParser {
         return new String(_charBuffer, 0, _charBufferLength);
     }
     
+    /**
+     * Compute the next capacity for the octet buffer when it must grow to hold a
+     * requested length that does not yet fit.
+     *
+     * <p>The buffer is grown by doubling, but never past {@code _octetBufferLength}
+     * (the length actually requested). Growing incrementally — rather than
+     * allocating the full claimed length up front — is what closes the
+     * unbounded-allocation denial of service: a document that <em>claims</em> a huge
+     * length (up to ~2GB) but does not actually deliver those octets can no longer
+     * force a proportionally huge allocation. The buffer only ever grows to hold
+     * octets that have genuinely been read, so a short/truncated hostile document
+     * hits EOF after at most one bounded growth step instead of OOMing the JVM.
+     * Legitimate large content still decodes, because doubling keeps the total work
+     * amortised O(n) as real octets arrive.</p>
+     *
+     * <p>The arithmetic is done in {@code long} to avoid Integer overflow when the
+     * current capacity is already large; the {@code max} term guarantees forward
+     * progress even from a tiny buffer. This method is only called while
+     * {@code _octetBuffer.length < _octetBufferLength}, so the returned capacity
+     * never exceeds {@code _octetBufferLength}.</p>
+     */
+    private int nextOctetBufferCapacity() {
+        final long doubled = (long) _octetBuffer.length * 2;
+        final long capped = Math.min(doubled, (long) _octetBufferLength);
+        return (int) Math.max(capped, (long) _octetBuffer.length + 1);
+    }
+
     private void ensureOctetBufferSize() throws IOException {
         if (_octetBufferEnd < (_octetBufferOffset + _octetBufferLength)) {
             final int octetsInBuffer = _octetBufferEnd - _octetBufferOffset;
-            
+
             if (_octetBuffer.length < _octetBufferLength) {
-                // Length to read is too large, resize the buffer
-                byte[] newOctetBuffer = new byte[_octetBufferLength];
+                // Length to read is too large for the current buffer. Grow the
+                // buffer incrementally (see nextOctetBufferCapacity) instead of
+                // allocating the full claimed length up front, so an
+                // attacker-controlled length can only ever drive an allocation
+                // proportional to the octets actually delivered by the stream.
+                byte[] newOctetBuffer = new byte[nextOctetBufferCapacity()];
                 // Move partially read octets to the start of the buffer
                 System.arraycopy(_octetBuffer, _octetBufferOffset, newOctetBuffer, 0, octetsInBuffer);
                 _octetBuffer = newOctetBuffer;
@@ -1399,25 +1455,35 @@ public abstract class Decoder implements FastInfosetParser {
                 System.arraycopy(_octetBuffer, _octetBufferOffset, _octetBuffer, 0, octetsInBuffer);
             }
             _octetBufferOffset = 0;
-            
+
             // Read as many octets as possible to fill the buffer
             final int octetsRead = _s.read(_octetBuffer, octetsInBuffer, _octetBuffer.length - octetsInBuffer);
             if (octetsRead < 0) {
                 throw new EOFException("Unexpeceted EOF");
             }
             _octetBufferEnd = octetsInBuffer + octetsRead;
-            
-            // Check if the number of octets that have been read is not enough
-            // This can happen when underlying non-blocking is used to read
+
+            // Check if the number of octets that have been read is not enough.
+            // This can happen when underlying non-blocking is used to read, or
+            // when the buffer was only grown by a bounded step above.
             if (_octetBufferEnd < _octetBufferLength) {
                 repeatedRead();
             }
         }
     }
-    
+
     private void repeatedRead() throws IOException {
         // Check if the number of octets that have been read is not enough
         while (_octetBufferEnd < _octetBufferLength) {
+            // The buffer may have been grown only in a bounded step, so grow it
+            // again — still bounded — once it is genuinely full but more octets
+            // are required. Peak allocation thus tracks octets actually read, not
+            // the (possibly hostile) claimed length.
+            if (_octetBufferEnd == _octetBuffer.length) {
+                byte[] newOctetBuffer = new byte[nextOctetBufferCapacity()];
+                System.arraycopy(_octetBuffer, 0, newOctetBuffer, 0, _octetBufferEnd);
+                _octetBuffer = newOctetBuffer;
+            }
             // Read as many octets as possible to fill the buffer
             final int octetsRead = _s.read(_octetBuffer, _octetBufferEnd, _octetBuffer.length - _octetBufferEnd);
             if (octetsRead < 0) {

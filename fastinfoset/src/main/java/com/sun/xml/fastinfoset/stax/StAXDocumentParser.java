@@ -1,7 +1,7 @@
 /*
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS HEADER.
  *
- * Copyright (c) 2026 Contributors to the Eclipse Foundation. All rights reserved.
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2004, 2023 Oracle and/or its affiliates. All rights reserved.
  *
  * Oracle licenses this file to You under the Apache License, Version 2.0
@@ -307,18 +307,9 @@ public class StAXDocumentParser extends Decoder
                     processUtf8CharacterString(b);
                     return _eventType = CHARACTERS;
                 case DecoderStateTables.CII_UTF8_LARGE_LENGTH:
-                {
-                    final int length = (read() << 24) |
-                            (read() << 16) |
-                            (read() << 8) |
-                            read();
-                    if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT) {
-                        throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingEII"));
-                    }
-                    _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT;
+                    _octetBufferLength = decodeLargeLength(EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT);
                     processUtf8CharacterString(b);
                     return _eventType = CHARACTERS;
-                }
                 case DecoderStateTables.CII_UTF16_SMALL_LENGTH:
                     _octetBufferLength = (b & EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_SMALL_MASK)
                     + 1;
@@ -329,18 +320,9 @@ public class StAXDocumentParser extends Decoder
                     processUtf16CharacterString(b);
                     return _eventType = CHARACTERS;
                 case DecoderStateTables.CII_UTF16_LARGE_LENGTH:
-                {
-                    final int length = (read() << 24) |
-                            (read() << 16) |
-                            (read() << 8) |
-                            read();
-                    if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT) {
-                        throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingEII"));
-                    }
-                    _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT;
+                    _octetBufferLength = decodeLargeLength(EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT);
                     processUtf16CharacterString(b);
                     return _eventType = CHARACTERS;
-                }
                 case DecoderStateTables.CII_RA:
                 {
                     final boolean addToTable = (b & EncodingConstants.CHARACTER_CHUNK_ADD_TO_TABLE_FLAG) > 0;
@@ -1435,23 +1417,14 @@ public class StAXDocumentParser extends Decoder
                     _attributes.addAttribute(name, value);
                     break;
                 case DecoderStateTables.NISTRING_UTF8_LARGE_LENGTH:
-                {
-                    final int length = (read() << 24) |
-                            (read() << 16) |
-                            (read() << 8) |
-                            read();
-                    if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT) {
-                        throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingNonIdentifyingString"));
-                    }
-                    _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
+                    _octetBufferLength = decodeLargeLength(EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT);
                     value = decodeUtf8StringAsString();
                     if ((b & EncodingConstants.NISTRING_ADD_TO_TABLE_FLAG) > 0) {
                         _attributeValueTable.add(value);
                     }
-
+                    
                     _attributes.addAttribute(name, value);
                     break;
-                }
                 case DecoderStateTables.NISTRING_UTF16_SMALL_LENGTH:
                     _octetBufferLength = (b & EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_SMALL_MASK) + 1;
                     value = decodeUtf16StringAsString();
@@ -1471,23 +1444,14 @@ public class StAXDocumentParser extends Decoder
                     _attributes.addAttribute(name, value);
                     break;
                 case DecoderStateTables.NISTRING_UTF16_LARGE_LENGTH:
-                {
-                    final int length = (read() << 24) |
-                            (read() << 16) |
-                            (read() << 8) |
-                            read();
-                    if (length < 0 || length > Integer.MAX_VALUE - EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT) {
-                        throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingNonIdentifyingString"));
-                    }
-                    _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
+                    _octetBufferLength = decodeLargeLength(EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT);
                     value = decodeUtf16StringAsString();
                     if ((b & EncodingConstants.NISTRING_ADD_TO_TABLE_FLAG) > 0) {
                         _attributeValueTable.add(value);
                     }
-
+                    
                     _attributes.addAttribute(name, value);
                     break;
-                }
                 case DecoderStateTables.NISTRING_RA:
                 {
                     final boolean addToTable = (b & EncodingConstants.NISTRING_ADD_TO_TABLE_FLAG) > 0;

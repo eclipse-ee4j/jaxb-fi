@@ -1,6 +1,7 @@
 /*
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS HEADER.
  *
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2004, 2023 Oracle and/or its affiliates. All rights reserved.
  *
  * Oracle licenses this file to You under the Apache License, Version 2.0
@@ -355,11 +356,7 @@ public class DOMDocumentParser extends Decoder {
                 }
                     case DecoderStateTables.CII_UTF8_LARGE_LENGTH:
                 {
-                    _octetBufferLength = (read() << 24) |
-                            (read() << 16) |
-                            (read() << 8) |
-                            read();
-                    _octetBufferLength += EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT;
+                    _octetBufferLength = decodeLargeLength(EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT);
                     appendOrCreateTextData(processUtf8CharacterString());
                     break;
                 }
@@ -388,11 +385,7 @@ public class DOMDocumentParser extends Decoder {
                 }
                 case DecoderStateTables.CII_UTF16_LARGE_LENGTH:
                 {
-                    _octetBufferLength = (read() << 24) |
-                            (read() << 16) |
-                            (read() << 8) |
-                            read();
-                    _octetBufferLength += EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT;
+                    _octetBufferLength = decodeLargeLength(EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT);
                     String v = decodeUtf16StringAsString();
                     if ((_b & EncodingConstants.CHARACTER_CHUNK_ADD_TO_TABLE_FLAG) > 0) {
                         _characterContentChunkTable.add(_charBuffer, _charBufferLength);
@@ -824,11 +817,7 @@ public class DOMDocumentParser extends Decoder {
                 case DecoderStateTables.NISTRING_UTF8_LARGE_LENGTH:
                 {
                     final boolean addToTable = (b & EncodingConstants.NISTRING_ADD_TO_TABLE_FLAG) > 0;
-                    final int length = (read() << 24) |
-                            (read() << 16) |
-                            (read() << 8) |
-                            read();
-                    _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
+                    _octetBufferLength = decodeLargeLength(EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT);
                     value = decodeUtf8StringAsString();
                     if (addToTable) {
                         _attributeValueTable.add(value);
@@ -867,11 +856,7 @@ public class DOMDocumentParser extends Decoder {
                 case DecoderStateTables.NISTRING_UTF16_LARGE_LENGTH:
                 {
                     final boolean addToTable = (b & EncodingConstants.NISTRING_ADD_TO_TABLE_FLAG) > 0;
-                    final int length = (read() << 24) |
-                            (read() << 16) |
-                            (read() << 8) |
-                            read();
-                    _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
+                    _octetBufferLength = decodeLargeLength(EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT);
                     value = decodeUtf16StringAsString();
                     if (addToTable) {
                         _attributeValueTable.add(value);
